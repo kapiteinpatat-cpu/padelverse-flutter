@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/models.dart';
 import '../data/mock_data.dart';
+import '../services/vervanger_service.dart';
+import '../utils/ranking_utils.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -16,6 +18,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _scrollController = ScrollController();
+  final _berichtController = TextEditingController();
 
   String _tijdGeleden(DateTime dt) {
     final diff = DateTime.now().difference(dt);
@@ -28,6 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _berichtController.dispose();
     super.dispose();
   }
 
@@ -166,6 +170,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
+          // ---- Urgente vervanger banner ----
+          const _UrgenteVervangerBanner(),
+
           // ---- Sectietitel ----
           SliverToBoxAdapter(
             child: Padding(
@@ -220,7 +227,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _toonBerichtDialog(BuildContext context) {
-    final controller = TextEditingController();
+    _berichtController.clear();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -257,7 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 8),
             TextField(
-              controller: controller,
+              controller: _berichtController,
               autofocus: true,
               maxLines: 4,
               decoration: const InputDecoration(
@@ -270,7 +277,7 @@ class _HomeScreenState extends State<HomeScreen> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () {
-                  if (controller.text.trim().isNotEmpty) {
+                  if (_berichtController.text.trim().isNotEmpty) {
                     setState(() {
                       feedPosts.insert(
                         0,
@@ -279,7 +286,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           auteurNaam: 'Gerben Branders',
                           auteurInitialen: 'GB',
                           auteurRanking: 'P400',
-                          inhoud: controller.text.trim(),
+                          inhoud: _berichtController.text.trim(),
                           tijdstip: DateTime.now(),
                           likes: 0,
                           isLiked: false,
@@ -313,7 +320,7 @@ class _PostCard extends StatelessWidget {
     required this.onLike,
   });
 
-  Color _rankingKleur(String ranking) {
+  Color rankingKleur(String ranking) {
     switch (ranking) {
       case 'P200':
         return const Color(0xFF78909C);
@@ -363,11 +370,11 @@ class _PostCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: _rankingKleur(post.auteurRanking).withAlpha(30),
+                  backgroundColor: rankingKleur(post.auteurRanking).withAlpha(30),
                   child: Text(
                     post.auteurInitialen,
                     style: TextStyle(
-                      color: _rankingKleur(post.auteurRanking),
+                      color: rankingKleur(post.auteurRanking),
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
                     ),
@@ -389,14 +396,14 @@ class _PostCard extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 1),
                               decoration: BoxDecoration(
-                                color: _rankingKleur(post.auteurRanking)
+                                color: rankingKleur(post.auteurRanking)
                                     .withAlpha(25),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 post.auteurRanking,
                                 style: TextStyle(
-                                  color: _rankingKleur(post.auteurRanking),
+                                  color: rankingKleur(post.auteurRanking),
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -577,6 +584,162 @@ class _WedstrijdKaart extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ============================================================
+// Urgente Vervanger Banner — toont bovenaan de feed als er
+// een dringende vervanger gezocht wordt op jouw niveau.
+// ============================================================
+class _UrgenteVervangerBanner extends StatefulWidget {
+  const _UrgenteVervangerBanner();
+
+  @override
+  State<_UrgenteVervangerBanner> createState() => _UrgenteVervangerBannerState();
+}
+
+class _UrgenteVervangerBannerState extends State<_UrgenteVervangerBanner> {
+  bool _verborgen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_verborgen) return const SliverToBoxAdapter(child: SizedBox.shrink());
+
+    final urgente = VervangerService.actieveAanvragen
+        .where((a) => a.isUrgent)
+        .toList();
+
+    if (urgente.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
+
+    final aanvraag = urgente.first;
+    final min = aanvraag.minutenTotWedstrijd();
+    final kleur = rankingKleur(aanvraag.wedstrijd.niveau);
+
+    return SliverToBoxAdapter(
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.orange.shade800, Colors.orange.shade600],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.orange.withAlpha(80),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 40, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.warning_amber_rounded,
+                          color: Colors.white, size: 18),
+                      const SizedBox(width: 6),
+                      const Text(
+                        'DRINGEND VERVANGER GEZOCHT',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withAlpha(40),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          aanvraag.wedstrijd.niveau,
+                          style: TextStyle(
+                            color: kleur,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${aanvraag.uitgevallenSpeler} is uitgevallen · over $min min',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    aanvraag.wedstrijd.locatie,
+                    style: TextStyle(
+                      color: Colors.white.withAlpha(210),
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        VervangerService.accepteerVervanger(
+                          aanvraagId: aanvraag.id,
+                          vervangerNaam: 'Gerben Branders',
+                        );
+                        setState(() => _verborgen = true);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '🎾 Bevestigd! Jij vervangt ${aanvraag.uitgevallenSpeler}. Tot zo!',
+                            ),
+                            backgroundColor: Colors.green[700],
+                            duration: const Duration(seconds: 4),
+                          ),
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white, width: 1.5),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      icon: const Icon(Icons.sports_tennis, size: 16),
+                      label: const Text(
+                        'Ik spring bij!',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Sluit knop
+            Positioned(
+              top: 8,
+              right: 8,
+              child: GestureDetector(
+                onTap: () => setState(() => _verborgen = true),
+                child: Icon(Icons.close, color: Colors.white.withAlpha(180), size: 18),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

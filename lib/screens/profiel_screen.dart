@@ -5,27 +5,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/models.dart';
+import '../utils/ranking_utils.dart';
 import '../data/mock_data.dart';
 
 class ProfielScreen extends StatelessWidget {
   const ProfielScreen({super.key});
 
-  Color _rankingKleur(String ranking) {
-    switch (ranking) {
-      case 'P200':
-        return const Color(0xFF78909C);
-      case 'P400':
-        return const Color(0xFF2D6A4F);
-      case 'P500':
-        return const Color(0xFF1565C0);
-      case 'P700':
-        return const Color(0xFF6A1B9A);
-      case 'P1000':
-        return const Color(0xFFB71C1C);
-      default:
-        return const Color(0xFF2D6A4F);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -118,11 +103,11 @@ class ProfielScreen extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                   decoration: BoxDecoration(
-                    color: _rankingKleur(profiel.ranking),
+                    color: rankingKleur(profiel.ranking),
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [
                       BoxShadow(
-                        color: _rankingKleur(profiel.ranking).withAlpha(80),
+                        color: rankingKleur(profiel.ranking).withAlpha(80),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
