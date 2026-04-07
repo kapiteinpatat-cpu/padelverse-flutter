@@ -638,7 +638,7 @@ const List<Speler> kAlleSpelers = [
   Speler(id:1873502,naam:'Rector Anja',initialen:'RA',geslacht:'V',ranking:50,verwachtRanking:50,wins:0,losses:0,toernooien:0),
   Speler(id:1816969,naam:'Rector Herbert',initialen:'RH',geslacht:'M',ranking:100,verwachtRanking:100,wins:1,losses:1,toernooien:1),
   Speler(id:1818432,naam:'Roekaerts Mil',initialen:'RM',geslacht:'M',ranking:100,verwachtRanking:100,wins:0,losses:0,toernooien:0),
-  Speler(id:1824780,naam:'\\'\\'s Heeren Yoni',initialen:''H',geslacht:'V',ranking:50,verwachtRanking:50,wins:0,losses:0,toernooien:0),
+  Speler(id:1824780,naam:'Heeren Yoni',initialen:'YH',geslacht:'V',ranking:50,verwachtRanking:50,wins:0,losses:0,toernooien:0),
   Speler(id:1883955,naam:'Stas Roos',initialen:'SR',geslacht:'V',ranking:50,verwachtRanking:50,wins:0,losses:0,toernooien:0),
   Speler(id:1567446,naam:'Steeno Liesbet',initialen:'SL',geslacht:'V',ranking:50,verwachtRanking:50,wins:0,losses:0,toernooien:0),
   Speler(id:676876,naam:'Strouven Sanne',initialen:'SS',geslacht:'V',ranking:50,verwachtRanking:50,wins:0,losses:4,toernooien:2),

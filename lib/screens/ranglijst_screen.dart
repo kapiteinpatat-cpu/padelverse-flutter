@@ -309,7 +309,7 @@ class _Podium extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    // (theme unused)
 
     return Container(
       margin: const EdgeInsets.all(16),
@@ -375,7 +375,7 @@ class _PodiumSpeler extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    // (theme unused)
 
     return Column(
       mainAxisSize: MainAxisSize.min,
