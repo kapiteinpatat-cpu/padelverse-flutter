@@ -5,7 +5,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/models.dart';
+import '../utils/ranking_utils.dart';
 import '../data/mock_data.dart';
+import '../services/vervanger_service.dart';
 
 class MatchmakingScreen extends StatefulWidget {
   const MatchmakingScreen({super.key});
@@ -24,7 +26,7 @@ class _MatchmakingScreenState extends State<MatchmakingScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -47,22 +49,6 @@ class _MatchmakingScreenState extends State<MatchmakingScreen>
         .toList();
   }
 
-  Color _rankingKleur(String ranking) {
-    switch (ranking) {
-      case 'P200':
-        return const Color(0xFF78909C);
-      case 'P400':
-        return const Color(0xFF2D6A4F);
-      case 'P500':
-        return const Color(0xFF1565C0);
-      case 'P700':
-        return const Color(0xFF6A1B9A);
-      case 'P1000':
-        return const Color(0xFFB71C1C);
-      default:
-        return const Color(0xFF2D6A4F);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,19 +57,20 @@ class _MatchmakingScreenState extends State<MatchmakingScreen>
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: cs.primary,
+        backgroundColor: const Color(0xFF001F3F),
         title: const Text(
           'Matchmaking',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: Colors.white,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
+          indicatorColor: const Color(0xFFA6FF00),
+          labelColor: const Color(0xFFA6FF00),
+          unselectedLabelColor: const Color(0xFF8090A4),
           tabs: const [
             Tab(icon: Icon(Icons.sports_tennis), text: 'Open Matches'),
             Tab(icon: Icon(Icons.people), text: 'Spelers'),
+            Tab(icon: Icon(Icons.warning_amber_rounded), text: 'Urgent'),
           ],
         ),
       ),
@@ -127,7 +114,7 @@ class _MatchmakingScreenState extends State<MatchmakingScreen>
               children: [
                 _OpenMatchesTab(
                   matches: _gefilterdMatches,
-                  rankingKleur: _rankingKleur,
+                  rankingKleur: rankingKleur,
                   onAanmelden: (match) {
                     setState(() {
                       final index = openMatches.indexWhere((m) => m.id == match.id);
@@ -153,7 +140,17 @@ class _MatchmakingScreenState extends State<MatchmakingScreen>
                 ),
                 _SpelersTab(
                   spelers: _gefilterdSpelers,
-                  rankingKleur: _rankingKleur,
+                  rankingKleur: rankingKleur,
+                ),
+                _UrgentVervangersTab(
+                  onAccepteer: (aanvraagId) {
+                    setState(() {
+                      VervangerService.accepteerVervanger(
+                        aanvraagId: aanvraagId,
+                        vervangerNaam: 'Gerben Branders',
+                      );
+                    });
+                  },
                 ),
               ],
             ),
@@ -163,7 +160,7 @@ class _MatchmakingScreenState extends State<MatchmakingScreen>
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _toonMatchAanmakenDialog(context),
         backgroundColor: cs.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: Colors.black,
         icon: const Icon(Icons.add),
         label: const Text('Match aanmaken'),
       ),
@@ -234,7 +231,7 @@ class _MatchmakingScreenState extends State<MatchmakingScreen>
               Text('Locatie', style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: locatie,
+                initialValue: locatie,
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
                   contentPadding:
@@ -447,8 +444,8 @@ class _OpenMatchesTab extends StatelessWidget {
                           : () => onAanmelden(match),
                       style: match.isAangemeld
                           ? FilledButton.styleFrom(
-                              backgroundColor: cs.primaryContainer,
-                              foregroundColor: cs.primary,
+                              backgroundColor: const Color(0xFFA6FF00),
+                              foregroundColor: Colors.black,
                             )
                           : null,
                       child: Text(
@@ -622,19 +619,296 @@ class _SpelersTab extends StatelessWidget {
 class _InfoRij extends StatelessWidget {
   final IconData icoon;
   final String tekst;
+  final Color? kleur;
 
-  const _InfoRij({required this.icoon, required this.tekst});
+  const _InfoRij({required this.icoon, required this.tekst, this.kleur});
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Row(
       children: [
-        Icon(icoon, size: 14, color: cs.onSurfaceVariant),
+        Icon(icoon, size: 14, color: kleur ?? cs.onSurfaceVariant),
         const SizedBox(width: 6),
         Text(
           tekst,
-          style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+          style: TextStyle(fontSize: 13, color: kleur ?? cs.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================================
+// Urgent Vervangers Tab
+// ============================================================
+class _UrgentVervangersTab extends StatefulWidget {
+  final void Function(String aanvraagId) onAccepteer;
+
+  const _UrgentVervangersTab({required this.onAccepteer});
+
+  @override
+  State<_UrgentVervangersTab> createState() => _UrgentVervangersTabState();
+}
+
+class _UrgentVervangersTabState extends State<_UrgentVervangersTab> {
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final aanvragen = VervangerService.actieveAanvragen;
+
+    if (aanvragen.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.check_circle_outline, size: 64, color: Colors.green.withAlpha(180)),
+            const SizedBox(height: 16),
+            Text(
+              'Geen vervangers nodig 🎾',
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Alle geboekte wedstrijden hebben voldoende spelers.',
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: aanvragen.length,
+      itemBuilder: (context, index) {
+        final aanvraag = aanvragen[index];
+        return _VervangerKaart(
+          aanvraag: aanvraag,
+          onAccepteer: () {
+            widget.onAccepteer(aanvraag.id);
+            setState(() {});
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  '✅ Jij vervangt ${aanvraag.uitgevallenSpeler} bij ${aanvraag.wedstrijd.locatie.split(' — ')[0]}!',
+                ),
+                backgroundColor: Colors.green[700],
+                duration: const Duration(seconds: 3),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _VervangerKaart extends StatelessWidget {
+  final VervangerAanvraag aanvraag;
+  final VoidCallback onAccepteer;
+
+  const _VervangerKaart({required this.aanvraag, required this.onAccepteer});
+
+  String _tijdLabel(int minuten) {
+    if (minuten <= 0) return 'Nu gaande!';
+    if (minuten < 60) return 'Over $minuten min';
+    final u = minuten ~/ 60;
+    final m = minuten % 60;
+    return m > 0 ? 'Over ${u}u ${m}min' : 'Over ${u}u';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final min = aanvraag.minutenTotWedstrijd();
+    final urgent = aanvraag.isUrgent;
+    final kleur = rankingKleur(aanvraag.wedstrijd.niveau);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: urgent
+              ? Colors.orange.withAlpha(200)
+              : cs.outlineVariant.withAlpha(100),
+          width: urgent ? 2 : 1,
+        ),
+        boxShadow: urgent
+            ? [BoxShadow(color: Colors.orange.withAlpha(40), blurRadius: 8, spreadRadius: 1)]
+            : null,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Urgentie header
+            Row(
+              children: [
+                if (urgent)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withAlpha(30),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.warning_amber_rounded, size: 12, color: Colors.orange),
+                        const SizedBox(width: 4),
+                        const Text('URGENT', style: TextStyle(
+                          color: Colors.orange,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        )),
+                      ],
+                    ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: cs.primary.withAlpha(30),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text('Vervanger gezocht', style: TextStyle(
+                      color: cs.primary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    )),
+                  ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: kleur.withAlpha(25),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    aanvraag.wedstrijd.niveau,
+                    style: TextStyle(color: kleur, fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Uitgevallen speler
+            RichText(
+              text: TextSpan(
+                style: DefaultTextStyle.of(context).style,
+                children: [
+                  TextSpan(
+                    text: aanvraag.uitgevallenSpeler,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+                  const TextSpan(
+                    text: ' is uitgevallen — 1 plek vrij!',
+                    style: TextStyle(fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // Wedstrijdinfo
+            _InfoRij(icoon: Icons.location_on_outlined, tekst: aanvraag.wedstrijd.locatie),
+            const SizedBox(height: 4),
+            _InfoRij(
+              icoon: Icons.schedule,
+              tekst: _tijdLabel(min),
+              kleur: urgent ? Colors.orange : null,
+            ),
+            const SizedBox(height: 4),
+            _InfoRij(
+              icoon: Icons.people_outline,
+              tekst: aanvraag.wedstrijd.spelersNamen.join(' · '),
+            ),
+            const SizedBox(height: 14),
+
+            // Vervangers beschikbaar
+            _BeschikbareVervangersRij(niveau: aanvraag.wedstrijd.niveau),
+            const SizedBox(height: 14),
+
+            // Actieknop
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: onAccepteer,
+                style: FilledButton.styleFrom(
+                  backgroundColor: urgent ? Colors.orange : cs.primary,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                icon: const Icon(Icons.sports_tennis, size: 18),
+                label: const Text(
+                  'Ik spring bij!',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BeschikbareVervangersRij extends StatelessWidget {
+  final String niveau;
+  const _BeschikbareVervangersRij({required this.niveau});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final vervangers = VervangerService.zoekVervangers(niveau);
+
+    if (vervangers.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${vervangers.length} beschikbare vervangers nabij niveau:',
+          style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: vervangers.take(4).map((s) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: rankingKleur(s.ranking).withAlpha(20),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: rankingKleur(s.ranking).withAlpha(60)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8, height: 8,
+                  decoration: BoxDecoration(
+                    color: s.beschikbaar ? Colors.green : Colors.grey,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(s.naam.split(' ').first,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: rankingKleur(s.ranking),
+                    fontWeight: FontWeight.w500,
+                  )),
+              ],
+            ),
+          )).toList(),
         ),
       ],
     );

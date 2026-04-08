@@ -1,5 +1,5 @@
 // ============================================================
-// PadelVerse — Events scherm
+// PadelVerse — Events scherm (fixed: mutable state + aanmeld-logica)
 // ============================================================
 import 'package:flutter/material.dart';
 
@@ -11,33 +11,36 @@ const _kText   = Color(0xFFFFFFFF);
 const _kSub    = Color(0xFF8090A4);
 const _kBorder = Color(0xFF1A3A5C);
 
-// Mock toernooidata
 class _Event {
   final String naam;
   final String datum;
   final String locatie;
-  final String type;    // 'PD1'..'PD5' of 'IC'
+  final String type;
   final int maxDeelnemers;
-  final int aangemeld;
+  int aangemeld;
   final bool open;
-  const _Event({required this.naam, required this.datum, required this.locatie,
-    required this.type, required this.maxDeelnemers, required this.aangemeld,
-    required this.open});
+  bool isAangemeld;
+
+  // ignore: unused_element
+  _Event({
+    required this.naam,
+    required this.datum,
+    required this.locatie,
+    required this.type,
+    required this.maxDeelnemers,
+    required this.aangemeld,
+    required this.open,
+    this.isAangemeld = false,
+  });
 }
 
-const _kEvents = [
-  _Event(naam: 'SOLTO Open P300/P400', datum: '12 apr 2026', locatie: 'SOLTO Padel Club',
-    type: 'PD3', maxDeelnemers: 32, aangemeld: 28, open: true),
-  _Event(naam: 'Balls and More Lubbeek', datum: '19 apr 2026', locatie: 'Balls & More',
-    type: 'PD5', maxDeelnemers: 48, aangemeld: 31, open: true),
-  _Event(naam: 'Interclub Halve Finale', datum: '26 apr 2026', locatie: 'Divers',
-    type: 'IC', maxDeelnemers: 64, aangemeld: 64, open: false),
-  _Event(naam: 'PadelVerse Club Cup', datum: '3 mei 2026', locatie: 'SOLTO Padel Club',
-    type: 'PD2', maxDeelnemers: 24, aangemeld: 12, open: true),
-  _Event(naam: 'Nationaal Kampioenschap P500', datum: '10 mei 2026', locatie: 'Brussel',
-    type: 'PD1', maxDeelnemers: 64, aangemeld: 58, open: true),
-  _Event(naam: 'Zomertoernooi Gemengd', datum: '24 mei 2026', locatie: 'SOLTO Padel Club',
-    type: 'PD4', maxDeelnemers: 32, aangemeld: 8, open: true),
+final _kEvents = [
+  _Event(naam: 'SOLTO Open P300/P400',         datum: '12 apr 2026', locatie: 'SOLTO Padel Club',   type: 'PD3', maxDeelnemers: 32, aangemeld: 28, open: true),
+  _Event(naam: 'Balls and More Lubbeek',        datum: '19 apr 2026', locatie: 'Balls & More',       type: 'PD5', maxDeelnemers: 48, aangemeld: 31, open: true),
+  _Event(naam: 'Interclub Halve Finale',        datum: '26 apr 2026', locatie: 'Divers',             type: 'IC',  maxDeelnemers: 64, aangemeld: 64, open: false),
+  _Event(naam: 'PadelVerse Club Cup',           datum: '3 mei 2026',  locatie: 'SOLTO Padel Club',   type: 'PD2', maxDeelnemers: 24, aangemeld: 12, open: true),
+  _Event(naam: 'Nationaal Kampioenschap P500',  datum: '10 mei 2026', locatie: 'Brussel',            type: 'PD1', maxDeelnemers: 64, aangemeld: 58, open: true),
+  _Event(naam: 'Zomertoernooi Gemengd',         datum: '24 mei 2026', locatie: 'SOLTO Padel Club',   type: 'PD4', maxDeelnemers: 32, aangemeld: 8,  open: true),
 ];
 
 class EventsScreen extends StatefulWidget {
@@ -51,8 +54,8 @@ class _EventsScreenState extends State<EventsScreen> {
 
   List<_Event> get _gefilterd {
     if (_filter == 'alle') return _kEvents;
-    if (_filter == 'open') return _kEvents.where((e) => e.open).toList();
-    if (_filter == 'IC') return _kEvents.where((e) => e.type == 'IC').toList();
+    if (_filter == 'open') return _kEvents.where((e) => e.open && e.aangemeld < e.maxDeelnemers).toList();
+    if (_filter == 'IC')   return _kEvents.where((e) => e.type == 'IC').toList();
     return _kEvents.where((e) => e.type.startsWith('PD')).toList();
   }
 
@@ -66,6 +69,18 @@ class _EventsScreenState extends State<EventsScreen> {
       case 'PD5': return const Color(0xFF78909C);
       default:    return _kSub;
     }
+  }
+
+  void _toggleAanmelden(_Event event) {
+    setState(() {
+      if (event.isAangemeld) {
+        event.aangemeld--;
+        event.isAangemeld = false;
+      } else {
+        event.aangemeld++;
+        event.isAangemeld = true;
+      }
+    });
   }
 
   @override
@@ -86,7 +101,6 @@ class _EventsScreenState extends State<EventsScreen> {
       ),
       body: Column(
         children: [
-          // Filter bar
           Container(
             color: _kSurf,
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -95,10 +109,10 @@ class _EventsScreenState extends State<EventsScreen> {
               child: Row(
                 children: [
                   for (final entry in const {
-                    'alle': 'Alle',
-                    'open': 'Open',
-                    'IC': 'Interclub',
-                    'PD': 'Toernooien',
+                    'alle':  'Alle',
+                    'open':  'Beschikbaar',
+                    'IC':    'Interclub',
+                    'PD':    'Toernooien',
                   }.entries)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
@@ -124,14 +138,17 @@ class _EventsScreenState extends State<EventsScreen> {
             ),
           ),
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: events.length,
-              itemBuilder: (ctx, i) => _EventKaart(
-                event: events[i],
-                typeKleur: _typeKleur(events[i].type),
-              ),
-            ),
+            child: events.isEmpty
+              ? const Center(child: Text('Geen events gevonden', style: TextStyle(color: _kSub)))
+              : ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: events.length,
+                  itemBuilder: (ctx, i) => _EventKaart(
+                    event: events[i],
+                    typeKleur: _typeKleur(events[i].type),
+                    onAanmelden: () => _toggleAanmelden(events[i]),
+                  ),
+                ),
           ),
         ],
       ),
@@ -142,7 +159,9 @@ class _EventsScreenState extends State<EventsScreen> {
 class _EventKaart extends StatelessWidget {
   final _Event event;
   final Color typeKleur;
-  const _EventKaart({required this.event, required this.typeKleur});
+  final VoidCallback onAanmelden;
+
+  const _EventKaart({required this.event, required this.typeKleur, required this.onAanmelden});
 
   @override
   Widget build(BuildContext context) {
@@ -155,15 +174,19 @@ class _EventKaart extends StatelessWidget {
       decoration: BoxDecoration(
         color: _kCard,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: event.open && !vol ? _kAccent.withAlpha(40) : _kBorder),
+        border: Border.all(
+          color: event.isAangemeld
+            ? _kAccent.withAlpha(120)
+            : event.open && !vol ? _kAccent.withAlpha(40) : _kBorder,
+          width: event.isAangemeld ? 2 : 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
           Container(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               border: Border(bottom: BorderSide(color: _kBorder)),
             ),
             child: Row(
@@ -192,7 +215,16 @@ class _EventKaart extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (!event.open)
+                if (event.isAangemeld)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: _kAccent.withAlpha(30),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text('Aangemeld ✓', style: TextStyle(color: _kAccent, fontSize: 10, fontWeight: FontWeight.bold)),
+                  )
+                else if (!event.open)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
@@ -204,7 +236,6 @@ class _EventKaart extends StatelessWidget {
               ],
             ),
           ),
-          // Body
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -214,8 +245,7 @@ class _EventKaart extends StatelessWidget {
                   children: [
                     const Icon(Icons.calendar_today, color: _kSub, size: 14),
                     const SizedBox(width: 6),
-                    Text(event.datum,
-                      style: const TextStyle(color: _kSub, fontSize: 13)),
+                    Text(event.datum, style: const TextStyle(color: _kSub, fontSize: 13)),
                     const Spacer(),
                     Text('${event.aangemeld}/${event.maxDeelnemers}',
                       style: TextStyle(
@@ -226,7 +256,6 @@ class _EventKaart extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                // Bezettingsbalk
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
@@ -238,24 +267,26 @@ class _EventKaart extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                // Aanmeld knop
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: event.open && !vol
-                      ? () => ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Aangemeld voor ${event.naam}!')))
+                    onPressed: (event.open && !vol) || event.isAangemeld
+                      ? onAanmelden
                       : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _kAccent,
-                      foregroundColor: _kBg,
+                      backgroundColor: event.isAangemeld ? _kSurf : _kAccent,
+                      foregroundColor: event.isAangemeld ? _kAccent : _kBg,
                       disabledBackgroundColor: _kSurf,
                       disabledForegroundColor: _kSub,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       padding: const EdgeInsets.symmetric(vertical: 10),
+                      side: event.isAangemeld ? const BorderSide(color: _kAccent) : null,
                     ),
                     child: Text(
-                      vol ? 'Volzet' : event.open ? 'Aanmelden' : 'Gesloten',
+                      vol && !event.isAangemeld ? 'Volzet'
+                        : event.isAangemeld ? '✓ Afmelden'
+                        : event.open ? 'Aanmelden'
+                        : 'Gesloten',
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),

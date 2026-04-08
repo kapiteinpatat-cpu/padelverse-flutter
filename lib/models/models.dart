@@ -196,3 +196,44 @@ class MatchGeschiedenis {
     required this.niveau,
   });
 }
+
+// ---- Vervanger feature ----
+class GeboekteWedstrijd {
+  final String id;
+  final String locatie;
+  final DateTime datum;
+  final String niveau;
+  final List<String> spelersNamen; // max 4
+
+  const GeboekteWedstrijd({
+    required this.id,
+    required this.locatie,
+    required this.datum,
+    required this.niveau,
+    required this.spelersNamen,
+  });
+}
+
+class VervangerAanvraag {
+  final String id;
+  final GeboekteWedstrijd wedstrijd;
+  final String uitgevallenSpeler;
+  final DateTime aanvraagTijd;
+  bool isVervuld;
+  String? vervangerNaam;
+
+  VervangerAanvraag({
+    required this.id,
+    required this.wedstrijd,
+    required this.uitgevallenSpeler,
+    required this.aanvraagTijd,
+    this.isVervuld = false,
+    this.vervangerNaam,
+  });
+
+  /// Minuten tot de wedstrijd begint
+  int minutenTotWedstrijd() =>
+      wedstrijd.datum.difference(DateTime.now()).inMinutes;
+
+  bool get isUrgent => minutenTotWedstrijd() < 120;
+}

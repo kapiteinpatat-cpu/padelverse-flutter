@@ -54,20 +54,19 @@ class _RanglijstScreenState extends State<RanglijstScreen>
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: cs.primary,
+        backgroundColor: const Color(0xFF001F3F),
         title: const Text(
           'Ranglijst',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: Colors.white,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white60,
+          indicatorColor: const Color(0xFFA6FF00),
+          labelColor: const Color(0xFFA6FF00),
+          unselectedLabelColor: const Color(0xFF8090A4),
           isScrollable: false,
           tabs: _categorieen
               .map((cat) => Tab(text: cat))
