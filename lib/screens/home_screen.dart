@@ -50,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
             expandedHeight: 110,
             floating: true,
             snap: true,
-            backgroundColor: cs.primary,
+            backgroundColor: const Color(0xFF001F3F),
             flexibleSpace: FlexibleSpaceBar(
               titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
               title: Row(

@@ -29,7 +29,7 @@ class ProfielScreen extends StatelessWidget {
           SliverAppBar(
             expandedHeight: 200,
             pinned: true,
-            backgroundColor: cs.primary,
+            backgroundColor: const Color(0xFF001F3F),
             actions: [
               IconButton(
                 icon: const Icon(Icons.settings_outlined, color: Colors.white),
@@ -40,7 +40,7 @@ class ProfielScreen extends StatelessWidget {
               background: Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [cs.primary, cs.primary.withAlpha(200)],
+                    colors: [const Color(0xFF001F3F), const Color(0xFF002855)],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                   ),

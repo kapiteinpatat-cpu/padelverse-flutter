@@ -1,16 +1,18 @@
 // ============================================================
-// PadelVerse Flutter App Ñ Dark Theme #001F3F / #A6FF00
+// PadelVerse Flutter App ï¿½ Dark Theme #001F3F / #A6FF00
 // ============================================================
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'screens/home_screen.dart';
 import 'screens/leaderboard_screen.dart';
 import 'screens/matchmaking_screen.dart';
 import 'screens/events_screen.dart';
 import 'screens/profiel_screen.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('nl', null);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,

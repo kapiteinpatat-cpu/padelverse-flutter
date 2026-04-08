@@ -57,16 +57,16 @@ class _MatchmakingScreenState extends State<MatchmakingScreen>
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: cs.primary,
+        backgroundColor: const Color(0xFF001F3F),
         title: const Text(
           'Matchmaking',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: Colors.white,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
+          indicatorColor: const Color(0xFFA6FF00),
+          labelColor: const Color(0xFFA6FF00),
+          unselectedLabelColor: const Color(0xFF8090A4),
           tabs: const [
             Tab(icon: Icon(Icons.sports_tennis), text: 'Open Matches'),
             Tab(icon: Icon(Icons.people), text: 'Spelers'),
@@ -112,16 +112,6 @@ class _MatchmakingScreenState extends State<MatchmakingScreen>
             child: TabBarView(
               controller: _tabController,
               children: [
-                _UrgentVervangersTab(
-                  onAccepteer: (aanvraagId) {
-                    setState(() {
-                      VervangerService.accepteerVervanger(
-                        aanvraagId: aanvraagId,
-                        vervangerNaam: 'Gerben Branders',
-                      );
-                    });
-                  },
-                ),
                 _OpenMatchesTab(
                   matches: _gefilterdMatches,
                   rankingKleur: rankingKleur,
@@ -151,6 +141,16 @@ class _MatchmakingScreenState extends State<MatchmakingScreen>
                 _SpelersTab(
                   spelers: _gefilterdSpelers,
                   rankingKleur: rankingKleur,
+                ),
+                _UrgentVervangersTab(
+                  onAccepteer: (aanvraagId) {
+                    setState(() {
+                      VervangerService.accepteerVervanger(
+                        aanvraagId: aanvraagId,
+                        vervangerNaam: 'Gerben Branders',
+                      );
+                    });
+                  },
                 ),
               ],
             ),
