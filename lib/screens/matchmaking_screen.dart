@@ -160,7 +160,7 @@ class _MatchmakingScreenState extends State<MatchmakingScreen>
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _toonMatchAanmakenDialog(context),
         backgroundColor: cs.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: Colors.black,
         icon: const Icon(Icons.add),
         label: const Text('Match aanmaken'),
       ),
@@ -444,8 +444,8 @@ class _OpenMatchesTab extends StatelessWidget {
                           : () => onAanmelden(match),
                       style: match.isAangemeld
                           ? FilledButton.styleFrom(
-                              backgroundColor: cs.primaryContainer,
-                              foregroundColor: cs.primary,
+                              backgroundColor: const Color(0xFFA6FF00),
+                              foregroundColor: Colors.black,
                             )
                           : null,
                       child: Text(
@@ -843,7 +843,7 @@ class _VervangerKaart extends StatelessWidget {
                 onPressed: onAccepteer,
                 style: FilledButton.styleFrom(
                   backgroundColor: urgent ? Colors.orange : cs.primary,
-                  foregroundColor: urgent ? Colors.white : null,
+                  foregroundColor: Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 icon: const Icon(Icons.sports_tennis, size: 18),

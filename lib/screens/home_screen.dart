@@ -219,7 +219,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _toonBerichtDialog(context);
         },
         backgroundColor: cs.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: Colors.black,
         icon: const Icon(Icons.edit_outlined),
         label: const Text('Bericht plaatsen'),
       ),

@@ -14,7 +14,7 @@ class SpelerDetail {
   int get gespeeld => wins + losses;
   int get winPct => gespeeld > 0 ? (wins * 100 ~/ gespeeld) : 0;
   String get rankLabel => ranking > 0 ? "P$ranking" : "??";
-  String get verwachtLabel => verwachtRanking > 0 ? "P\$verwachtRanking" : "??";
+  String get verwachtLabel => verwachtRanking > 0 ? "P${verwachtRanking}" : "??";
   const SpelerDetail({required this.id,required this.naam,required this.initialen,
     required this.geslacht,required this.ranking,required this.verwachtRanking,
     required this.wins,required this.losses,required this.toernooien});
