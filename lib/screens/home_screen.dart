@@ -106,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [cs.primary, cs.primary.withAlpha(180)],
+                  colors: [const Color(0xFF002855), const Color(0xFF001F3F)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
